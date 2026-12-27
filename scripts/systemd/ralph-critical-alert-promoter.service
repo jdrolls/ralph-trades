@@ -1,0 +1,26 @@
+# R2 / issue #1312 — promote unresolved CRITICAL alerts into tracked issues.
+# Owned by ralph-prod; the deploy manifest installs/enables its nightly timer.
+# The wrapper remains dry-run unless CRITICAL_ALERT_PROMOTER_LIVE=1 is set in
+# the required scoped credential file. Review a real-data dry run before arming.
+# The owner replaced the elapsed-week gate with supervised overlap/idempotency
+# spot tests on 2026-09-08. See docs/ALERT_TRIAGE_ROLLOUT.md for acceptance.
+[Unit]
+Description=Ralph CRITICAL alert promoter (#1312)
+After=network.target postgresql.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/live/ralph-trades-v3
+EnvironmentFile=-%h/live/ralph-trades-v3/engine/.env
+EnvironmentFile=%h/live/ralph-trades-v3/scripts/alert-triage-defaults.env
+# Required scoped identity shared with R1; live mode requires an explicit host-local flag.
+EnvironmentFile=%h/.config/ralph/alert-triage.env
+ExecStartPre=/bin/bash -c 'test -n "$$GH_TOKEN"'
+ExecStart=/bin/bash %h/live/ralph-trades-v3/scripts/critical-alert-promoter-wrapper.sh
+# Outer backstop above the wrapper's CRITICAL_ALERT_PROMOTER_TIMEOUT default of 300s.
+TimeoutStartSec=360
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=default.target

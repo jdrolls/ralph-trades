@@ -1,0 +1,9 @@
+[Unit]
+Description=Ralph daily digest at 18:10 America/Denver after controller cycle, Monday-Friday (#800, #1100)
+
+[Timer]
+OnCalendar=Mon..Fri *-*-* 18:10:00 America/Denver
+Persistent=true
+
+[Install]
+WantedBy=timers.target

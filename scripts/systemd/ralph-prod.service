@@ -1,0 +1,88 @@
+# Ralph live executor — SYSTEM-level unit on RALPH-PROD (gotchas #8/#25).
+#
+# Manifest box is `system:live`: this file is installed to /etc/systemd/system by
+# hand with sudo and is NEVER touched by the autodeploy user-unit rail. Enabling a
+# user-scope copy of this unit would start a SECOND money-path executor, so the
+# rail must skip it entirely rather than install it inert.
+#
+# It therefore cannot use %h — under the system manager %h expands to /root
+# regardless of User=, so the paths below are deliberately absolute and pinned to
+# ralph-prod's deploy account (/home/ubuntu). scripts/check-units-manifest.sh
+# enforces that pin from the manifest box, which is what caught this file still
+# carrying pre-split /home/administrator paths (issue #1421).
+#
+# Moved here from engine/ on 2026-08-05 (#1421): no unit file may live outside
+# scripts/systemd/, and the previous location had no manifest owner at all.
+#
+# Install / update on ralph-prod:
+#   sudo cp ~/live/ralph-trades-v3/scripts/systemd/ralph-prod.service /etc/systemd/system/ralph-prod.service
+#   sudo systemctl daemon-reload
+#   sudo systemctl restart ralph-prod      # passwordless restart-only sudoers rule
+#   journalctl -u ralph-prod.service -n 100   # readable without sudo (gotcha #94)
+
+[Unit]
+Description=Ralph Trades V4 - Live Trading Executor
+After=network.target postgresql.service ralph-engine.service
+Wants=postgresql.service
+# V4.1.35 (issue #203): StartLimit lives in [Unit] in modern systemd. Allow
+# up to 10 restarts in a 10-minute window before giving up — a watchdog-stall
+# burst followed by recovery should NOT exhaust the burst counter on a
+# single bad session day. With RestartSec=30 below, 10 attempts span 5min
+# of restart pacing inside the 10-min window.
+StartLimitIntervalSec=600
+StartLimitBurst=10
+
+[Service]
+Type=simple
+User=ubuntu
+Group=ubuntu
+WorkingDirectory=/home/ubuntu/live/ralph-trades-v3/engine
+Environment=POSTGRES_PASSWORD=changeme
+Environment=PYTHONUNBUFFERED=1
+Environment=POSTGRES_HOST=localhost
+Environment=POSTGRES_USER=ralph
+Environment=POSTGRES_DB=ralph
+ExecStart=/home/ubuntu/live/ralph-trades-v3/engine/.venv/bin/python -m src.live
+
+# #1499: Fire the unit-failure observer on every non-clean stop. The executor
+# crash-looped for 8.5h / 490 fatals and no alert reached the operator because
+# nothing wired this unit to the existing notify-unit-failure.sh observer.
+# ExecStopPost= (not OnFailure=) per the convention established in
+# ralph-sunday-ibkr-backfill.service — needs no companion unit, runs after
+# EVERY stop (the observer itself exits early on SERVICE_RESULT=success).
+# Absolute path (not %h) because this is a system-level unit (lines 8-11 above).
+ExecStopPost=/bin/bash /home/ubuntu/live/ralph-trades-v3/scripts/notify-unit-failure.sh ralph-prod.service
+
+# V4.1.8: Graceful shutdown — SIGTERM first, SIGKILL after 15s
+KillMode=mixed
+KillSignal=SIGTERM
+TimeoutStopSec=15
+
+# V4.1.35 (issue #203): Restart on crash AND on watchdog-initiated SIGTERM.
+# The executor's _graceful_shutdown() path now exits status=1 when the kill
+# came from the internal watchdog (loop-stall detector), so `on-failure`
+# fires. Operator-initiated `systemctl stop` still produces exit 0 → no
+# restart loop on intentional stops.
+#
+# Pre-fix behaviour (2026-05-08 incident): watchdog SIGTERM → graceful
+# shutdown → exit 0 → systemd treats as clean stop → 10h zombie window
+# until manual restart. See issue #203.
+Restart=on-failure
+RestartSec=30
+# SuccessExitStatus left at default (0 only) — any non-zero exit (incl. the
+# watchdog's deliberate exit 1) triggers a restart.
+
+# Logging — V4.1.14: journal instead of file-append. The previous
+# `append:/path` mode kept the process's stdout FD bound to the inode opened
+# at service start; if the file was replaced on disk externally, Python kept
+# writing to the orphaned inode and all logs went to /dev/null. Journal
+# survives file operations and supports `journalctl -u ralph-prod`.
+StandardOutput=journal
+StandardError=journal
+
+# Low resource usage - single async loop, not compute-intensive
+Nice=0
+MemoryMax=1G
+
+[Install]
+WantedBy=multi-user.target

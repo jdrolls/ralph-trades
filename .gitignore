@@ -1,0 +1,179 @@
+# Ralph Trades V3 - Git Ignore
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+# lib/ # Commented out to avoid ignoring source code
+# lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+.venv/
+venv/
+ENV/
+env/
+
+# Jupyter Notebook
+.ipynb_checkpoints
+
+# pyenv
+.python-version
+
+# Environment variables
+.env
+.env.local
+.env.*.local
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Logs
+*.log
+logs/
+/tmp/
+
+# Database
+*.db
+*.sqlite
+*.sqlite3
+
+# Backups
+backups/*.sql
+# Money-path pg_dump artifacts (scripts/backup-money-path-tables.sh, #585) — the
+# whole subtree: the daily .sql.gz dumps AND the wrapper log. Without this the
+# 03:00 auto-backup `git add .` would commit ~4.7MB/day of dumps into the repo.
+backups/money-path/
+*.backup
+
+# Node.js (for API and Dashboard)
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# Next.js
+.next/
+out/
+.vercel
+
+# Bun
+.bun/
+
+# Testing
+.coverage
+htmlcov/
+.pytest_cache/
+.tox/
+
+# Temporary files
+*.tmp
+*.temp
+.cache/
+
+# Editor / manual backup copies
+*.bak
+*.bak.*
+*.bak2
+# Secrets backups + timestamped/runaway .bak copies (issue #464 — never let
+# `git add -A` stage a leaked secrets backup or scratch wrapper backup).
+.env.bak*
+*.bak-*
+
+# Syncthing/Resilio sync-conflict copies
+*.sync-conflict-*
+
+# Worktree churn — agent worktrees live under .claude/worktrees/ (issue #464).
+.claude/worktrees/
+
+# OS
+Thumbs.db
+Desktop.ini
+
+# Project-specific
+engine/.venv/
+api/node_modules/
+dashboard/node_modules/
+dashboard/.next/
+
+# Host-local engine runtime state — written per-host by the engine/coordinator
+# (status.json, mode.json, notification_state.json). NEVER deployed: each host
+# owns its own copy, so a `git pull` on dora must stay perfectly clean. Untracked
+# via `git rm --cached` in #743 (retires the prior `--assume-unchanged` mask on
+# dora). The dir itself is kept by engine/state/.gitkeep so fresh clones have it.
+engine/state/*.json
+engine/state/.health_last_nrestarts
+
+# Secrets (DO NOT COMMIT)
+**/credentials.json
+**/secrets.yaml
+**/.env.production
+**/.env.local
+
+# Data files (too large for git)
+data/
+!engine/src/data/
+!engine/src/data/resampling.py
+*.csv
+*.parquet
+*.feather
+
+# Model checkpoints
+*.pkl
+*.pickle
+*.joblib
+
+# Documentation builds
+docs/_build/
+site/
+engine/.venv-local/
+
+# DORA project memory (AI assistant state)
+.dora/
+
+# Understand-Anything codebase graph (local audition artifact)
+.understand-anything/
+
+# Stale root-level copies (debug artifacts)
+# Canonical homes:
+#   /config.py, /main.py — engine/src/
+#   *.sh below — scripts/
+/config.py
+/main.py
+/cleanup_mock_data.sh
+/deploy_apex_integration.sh
+/install-engine-service.sh
+/restart_all.sh
+
+# Per-host decommission sentinel (issue #809). Present ONLY on a decommissioned
+# old box (dora after migration) to make live-trading-check.sh a no-op there.
+# Must NEVER be committed — it is per-host and would gate a live host if deployed.
+/.ralph-decommissioned
+
+# Hermetic weekend-refresh test fixtures (created under the repo root by the stub harness)
+.weekend-winner-refresh.*
+
+# Stub-harness temp dirs (kept in-repo because some CI mounts /tmp noexec)
+scripts/.nt-csv-ship-test.*
+
+# Scratch review bundles composed by PAI ReviewBundle.ts (never committed)
+.review-bundle-*.md

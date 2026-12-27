@@ -1,0 +1,13 @@
+[Unit]
+Description=Ralph post-market audit timer (issue #821) — fire 15:05 Mountain, five minutes after the final normal-session close so all instruments have exported daily bars
+
+[Timer]
+# 15:05 America/Denver is five minutes after the 15:00 MT / 17:00 ET final
+# normal-session close. Running after that close ensures every normal-session
+# instrument has exported its daily bar before the audit reads the shared DB.
+# DST-aware via the America/Denver suffix (systemd >= 252).
+OnCalendar=Mon..Fri *-*-* 15:05:00 America/Denver
+Persistent=true
+
+[Install]
+WantedBy=timers.target

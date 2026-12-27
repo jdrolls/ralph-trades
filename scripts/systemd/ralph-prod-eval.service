@@ -1,0 +1,37 @@
+[Unit]
+Description=Ralph Live Strategy Daily Evaluation
+After=network.target postgresql.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/live/ralph-trades-v3/engine
+# Explicit Environment= per CLAUDE.md gotcha #41 — EnvironmentFile alone
+# can silently fail to expose POSTGRES_* to child Python processes,
+# which is what was causing this unit to fail every night with
+# "FATAL: password authentication failed for user 'ralph'" (issue #183).
+Environment=POSTGRES_HOST=localhost
+Environment=POSTGRES_PORT=5432
+Environment=POSTGRES_USER=ralph
+Environment=POSTGRES_PASSWORD=changeme
+Environment=POSTGRES_DB=ralph
+Environment=PYTHONPATH=%h/live/ralph-trades-v3/engine
+EnvironmentFile=-%h/live/ralph-trades-v3/engine/.env
+ExecStart=%h/live/ralph-trades-v3/engine/.venv/bin/python %h/live/ralph-trades-v3/scripts/daily_live_vs_backtest.py --days 1
+# Timeout history:
+#   120s  — too tight; SIGTERM'd mid-run after the auth fix (issue #183).
+#   1800s — still SIGTERM'd after the v6.0.0 Databento history-depth increase
+#           pushed full-history load+resample x N strategies past 30 min,
+#           so no fidelity report was ever produced (issue #425).
+# Fix (issue #425): the script now bounds the eval data window
+# (--eval-window-days, default 120) and enforces an internal soft time budget
+# (--soft-budget-secs, default 1500) that emits a partial report + Telegram
+# warning and exits BEFORE this hard ceiling. TimeoutStartSec is raised to
+# 5400s purely as a safety margin above that soft budget — under normal
+# operation the bounded window finishes in a few minutes and the script exits
+# on its own well before either limit.
+TimeoutStartSec=5400
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,17 @@
+# Nightly R1 triage on ralph-prod (#1311), active with scoped credentials for #1312.
+# The wrapper defaults to dry-run; the host-local alert-triage.env must explicitly
+# set REPEAT_ALERT_KILLER_LIVE=1 after an intended-host dry-run is reviewed.
+# See docs/ALERT_TRIAGE_ROLLOUT.md for verification and supervised R2 activation.
+[Unit]
+Description=Ralph repeat-alert killer — chronic alerts become tracked issues (#1311)
+
+[Timer]
+# 09:00 UTC ~= 03:00 MT: after the nightly batch has settled and before the
+# morning review, so any newly filed issue is already on the list at 04:00.
+# Persistent=false — a missed tick costs nothing: the next run recomputes the
+# same trailing window, and --limit deferrals are picked up then too.
+OnCalendar=*-*-* 09:00:00 UTC
+Persistent=false
+
+[Install]
+WantedBy=timers.target

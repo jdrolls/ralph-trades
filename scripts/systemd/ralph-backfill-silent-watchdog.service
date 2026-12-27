@@ -1,0 +1,30 @@
+[Unit]
+Description=Ralph IBKR Backfill Silent-Failure Watchdog (issue #223)
+After=network.target
+
+[Service]
+Type=oneshot
+# NOTE (issue #427): NO `User=` directive. This unit is installed in the
+# `--user` systemd manager (~/.config/systemd/user/), where `User=` is illegal:
+# a user manager cannot change uid/gid and fails the supplementary-groups
+# syscall, producing `status=216/GROUP` ("Failed to determine supplementary
+# groups: Operation not permitted") on every fire. The earlier `User=administrator`
+# (added under PR #229 for a hypothetical *system*-mode install) silently broke
+# the watchdog daily from May 2026 — the thing meant to catch a silent backfill
+# failure was itself silently failing. The sibling daily/sunday units correctly
+# omit `User=`; matching them. State-file divergence (the original concern) is
+# moot under `--user`: $HOME resolves to whichever account owns the `--user`
+# systemd manager, so the state file lands at $HOME/.ralph-state regardless.
+#
+# NOTE (2026-07-30): live deploy is now ubuntu@ralph VPS (was administrator@
+# dora-legacy when this unit was authored under PR #229/#427). This checked-in
+# copy had drifted from the installed ~/.config/systemd/user/ unit — paths below
+# now match the actual production install.
+WorkingDirectory=%h/live/ralph-trades-v3
+EnvironmentFile=-%h/live/ralph-trades-v3/engine/.env
+# TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID come from the EnvironmentFile above.
+ExecStart=/bin/bash %h/live/ralph-trades-v3/scripts/backfill_silent_watchdog.sh
+TimeoutStartSec=120
+
+[Install]
+WantedBy=timers.target

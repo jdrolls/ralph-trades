@@ -1,0 +1,13 @@
+# Owned by ralph-prod; live writes require the service's host-local opt-in.
+# 09:15 UTC is 15 minutes after R1's 09:00 UTC slot (660s service timeout).
+# Both routines recognize each other's markers; R1 issues take precedence.
+# Persistent=false avoids boot-time catch-up overlapping R1's catch-up.
+[Unit]
+Description=Ralph CRITICAL alert promoter, nightly at 09:15 UTC after the repeat-alert killer (#1312)
+
+[Timer]
+OnCalendar=*-*-* 09:15:00 UTC
+Persistent=false
+
+[Install]
+WantedBy=timers.target

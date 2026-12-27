@@ -1,0 +1,16 @@
+[Unit]
+Description=Ralph winner freshness population watchdog (issue #1278)
+After=network.target
+
+[Service]
+Type=oneshot
+# Installed in ralph-backtest's --user manager. Per issue #427, a --user unit
+# must not declare User= (it fails with status=216/GROUP). ralph-backtest's
+# checkout lives under /root (user root), unlike ralph-prod's /home/ubuntu.
+WorkingDirectory=%h/live/ralph-trades-v3
+EnvironmentFile=-%h/live/ralph-trades-v3/engine/.env
+ExecStart=/bin/bash %h/live/ralph-trades-v3/scripts/winner_freshness_watchdog.sh
+TimeoutStartSec=120
+
+[Install]
+WantedBy=timers.target

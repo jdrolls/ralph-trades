@@ -1,0 +1,31 @@
+[Unit]
+Description=Ralph campaign independent reverse checks (#1100 part A)
+After=network.target postgresql.service
+
+[Service]
+Type=oneshot
+# Moved from top-level scripts/ into the deploy plane so autodeploy can install
+# and enable it; the prior copy was never deployable (#1100).
+# ralph-backtest owns the daily controller/allocator sequence. This producer
+# reads all campaign and account evidence, then appends only its own receipt.
+WorkingDirectory=%h/live/ralph-trades-v3
+EnvironmentFile=%h/live/ralph-trades-v3/engine/.env
+# Credential provisioning precondition: this untracked 0600 file must define
+# CAMPAIGN_REVERSE_CHECK_READER_{HOST,PORT,DB,USER,PASSWORD} and the distinct
+# CAMPAIGN_REVERSE_CHECK_WRITER_{HOST,PORT,DB,USER,PASSWORD}. Its absence is
+# intentional fail-loud behavior in campaign_reverse_checks.py; never fall back
+# to POSTGRES_USER/POSTGRES_PASSWORD for receipt insertion.
+EnvironmentFile=-%h/.config/ralph/campaign-reverse-check-db.env
+# Must run under the engine venv: campaign_reverse_checks.py imports
+# canary_deploy_verify, which imports `from sqlalchemy import text`. Bare
+# `python3` lacks sqlalchemy on ralph-backtest, so the run crashes with
+# "No module named 'sqlalchemy'" (fires a FAILED telegram, does zero work — #1158).
+ExecStart=%h/live/ralph-trades-v3/engine/.venv/bin/python %h/live/ralph-trades-v3/scripts/campaign_reverse_checks.py
+# Exit 2 = the check RAN and found degradation (reported via receipt + Telegram);
+# that is a successful watchdog run, not a unit failure. Exit 1 (a real producer
+# error) stays a systemd failure.
+SuccessExitStatus=2
+TimeoutStartSec=180
+
+[Install]
+WantedBy=timers.target

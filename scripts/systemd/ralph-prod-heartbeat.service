@@ -1,0 +1,27 @@
+[Unit]
+Description=Ralph Live Heartbeat Watchdog (issue #203 safety net)
+# Don't run heartbeat if ralph-prod isn't even configured.
+After=network.target
+ConditionPathExists=/etc/systemd/system/ralph-prod.service
+
+[Service]
+Type=oneshot
+# Needs sudo to restart ralph-prod (system-level service, gotcha #8).
+# Service runs as root via system-level timer; the script itself only
+# escalates when triggering systemctl restart.
+User=root
+# Absolute /home/ubuntu paths, NOT %h: this is a SYSTEM-scope unit (installed by
+# hand into /etc/systemd/system on ralph-prod) and the system manager expands %h
+# to /root regardless of User=. The repo copy carried %h while the installed copy
+# had been hand-edited to /home/ubuntu — reconciled here so the two match and the
+# manifest's system:live assertion can be checked hermetically (#1539).
+WorkingDirectory=/home/ubuntu/live/ralph-trades-v3
+ExecStart=/bin/bash /home/ubuntu/live/ralph-trades-v3/scripts/ralph-prod-heartbeat.sh
+TimeoutStartSec=60
+
+# Logging
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=default.target

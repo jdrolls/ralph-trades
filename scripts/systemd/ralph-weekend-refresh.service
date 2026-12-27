@@ -1,0 +1,14 @@
+[Unit]
+Description=Ralph daily full-population winner refresh (issues #1199, #1343)
+After=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/live/ralph-trades-v3
+Environment=PYTHONPATH=%h/live/ralph-trades-v3/engine
+EnvironmentFile=-%h/live/ralph-trades-v3/engine/.env
+ExecStart=/bin/bash %h/live/ralph-trades-v3/scripts/weekend_winner_refresh.sh
+# Full-population refreshes are unbounded; the wrapper watchdog monitors progress.
+TimeoutStartSec=infinity
+TimeoutStopSec=300
+KillMode=mixed

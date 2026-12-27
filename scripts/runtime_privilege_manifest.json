@@ -1,0 +1,24 @@
+{
+  "runtime_role": "ralph",
+  "description": "Tables the ralph runtime role reads or writes. Checked by scripts/check_runtime_privileges.ts. Each runtime SQL path must declare its exact table privileges; do not list DELETE/TRUNCATE unless a reviewed runtime path requires them.",
+  "required_table_privileges": [
+    { "table": "alert_fires", "privileges": ["SELECT", "INSERT"] },
+    { "table": "incidents", "privileges": ["SELECT", "INSERT", "UPDATE"] },
+    { "table": "alert_observations", "privileges": ["SELECT", "INSERT"] },
+    { "table": "incident_intake_checkpoints", "privileges": ["SELECT", "INSERT", "UPDATE"] },
+    { "table": "remediation_attempts", "privileges": ["SELECT", "INSERT"] },
+    { "table": "consequential_actions", "privileges": ["SELECT", "INSERT"] },
+    { "table": "incident_verification_evidence", "privileges": ["SELECT", "INSERT"] },
+    { "table": "incident_intake_runs", "privileges": ["INSERT"] },
+    { "table": "archetype_certificate_events", "privileges": ["SELECT", "INSERT"] },
+    { "table": "archetype_catalog_snapshots", "privileges": ["SELECT", "INSERT", "UPDATE"] },
+    { "table": "archetype_catalog_targets", "privileges": ["SELECT", "INSERT", "UPDATE"] },
+    { "table": "evidence_velocity_plans", "privileges": ["SELECT", "INSERT"] },
+    { "table": "evidence_velocity_actions", "privileges": ["SELECT", "INSERT"] },
+    { "table": "evidence_velocity_repair_cycles", "privileges": ["SELECT", "INSERT"] },
+    { "table": "live_strategy_execution_authorizations", "privileges": ["SELECT", "INSERT", "UPDATE"] },
+    { "table": "live_strategy_execution_authorization_events", "privileges": ["SELECT", "INSERT"] },
+    { "table": "live_strategy_operator_events", "privileges": ["SELECT", "INSERT"] },
+    { "table": "live_strategy_runtime_acknowledgements", "privileges": ["SELECT", "INSERT", "UPDATE"] }
+  ]
+}

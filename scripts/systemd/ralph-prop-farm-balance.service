@@ -1,0 +1,23 @@
+[Unit]
+Description=Ralph prop farm balance auto-update (NT snapshot-driven)
+After=network.target postgresql.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/live/ralph-trades-v3/engine
+# Per issue #201: empty `Environment=POSTGRES_PORT=` (and friends) overrode
+# values from EnvironmentFile, causing connections to localhost:<empty> and
+# the timer's silent failures from 2026-04-26 onward. EnvironmentFile is
+# the sole source for POSTGRES_*/TELEGRAM_*; PYTHONPATH stays explicit
+# since it isn't in .env. Note `EnvironmentFile=` (no leading `-`) — we
+# WANT the unit to fail if .env is missing rather than silently use empty
+# strings, which is the failure mode this fix targets.
+Environment=PYTHONPATH=%h/live/ralph-trades-v3/engine
+EnvironmentFile=%h/live/ralph-trades-v3/engine/.env
+ExecStart=%h/live/ralph-trades-v3/engine/.venv/bin/python %h/live/ralph-trades-v3/scripts/update_prop_farm_balances.py
+TimeoutStartSec=300
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=default.target
